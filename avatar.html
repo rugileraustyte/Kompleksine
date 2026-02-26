@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="lt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Avataro kūrimo procesas + Aurora chat</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel: rgba(255,255,255,.06);
+      --panel2: rgba(255,255,255,.09);
+      --text:#eaf0ff;
+      --muted: rgba(234,240,255,.72);
+      --accent:#7c5cff;
+      --accent2:#23d5ab;
+      --radius: 18px;
+      --max: 1100px;
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family:var(--font);
+      color:var(--text);
+      background:
+        radial-gradient(1200px 800px at 15% 10%, rgba(124,92,255,.25), transparent 60%),
+        radial-gradient(900px 700px at 85% 25%, rgba(35,213,171,.18), transparent 55%),
+        linear-gradient(180deg, #070a14 0%, #0b1020 35%, #070a14 100%);
+      min-height:100vh;
+    }
+
+    header{
+      position:sticky;
+      top:0;
+      z-index:10;
+      backdrop-filter:blur(14px);
+      background:linear-gradient(180deg, rgba(7,10,20,.9), rgba(7,10,20,.6));
+      border-bottom:1px solid rgba(255,255,255,.12);
+    }
+    .nav{
+      max-width:var(--max);
+      margin:0 auto;
+      padding:14px 18px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .logo{
+      width:40px;height:40px;
+      border-radius:14px;
+      background:linear-gradient(135deg, rgba(124,92,255,.9), rgba(35,213,171,.85));
+      box-shadow:0 18px 40px rgba(0,0,0,.45);
+    }
+    .brand h1{
+      margin:0;
+      font-size:16px;
+    }
+    .brand p{
+      margin:2px 0 0;
+      font-size:12px;
+      color:var(--muted);
+    }
+    main{
+      max-width:var(--max);
+      margin:0 auto;
+      padding:22px 18px 60px;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns:1.2fr .9fr;
+      gap:18px;
+    }
+    @media (max-width:900px){
+      .grid{ grid-template-columns:1fr; }
+    }
+    .card{
+      border-radius:var(--radius);
+      border:1px solid rgba(255,255,255,.14);
+      background:var(--panel);
+      box-shadow:0 20px 60px rgba(0,0,0,.4);
+      padding:18px;
+    }
+    .headline{
+      font-size:32px;
+      margin:0 0 10px;
+    }
+    .sub{
+      margin:0 0 14px;
+      color:var(--muted);
+      font-size:14px;
+      line-height:1.6;
+    }
+    .steps{
+      margin:0;
+      padding:0;
+      list-style:none;
+      display:grid;
+      gap:10px;
+    }
+    .step{
+      padding:10px 12px;
+      border-radius:14px;
+      background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.12);
+    }
+    .step strong{
+      display:block;
+      font-size:14px;
+      margin-bottom:4px;
+    }
+    .step span{
+      font-size:13px;
+      color:var(--muted);
+    }
+    .avatar-preview{
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      align-items:center;
+    }
+    .avatar-circle{
+      width:190px;height:190px;
+      border-radius:999px;
+      background:
+        radial-gradient(circle at 30% 20%, rgba(255,255,255,.3), transparent 60%),
+        linear-gradient(135deg, rgba(124,92,255,.9), rgba(35,213,171,.8));
+      box-shadow:0 24px 60px rgba(0,0,0,.6);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+    }
+    .avatar-circle img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:block;
+    }
+    .avatar-preview p{
+      margin:0;
+      font-size:13px;
+      color:var(--muted);
+      text-align:center;
+    }
+
+    /* Aurora Chat widget (floating) */
+    .aurora-chat-toggle{
+      position:fixed;
+      right:18px;
+      bottom:18px;
+      z-index:120;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.22);
+      background:radial-gradient(circle at 30% 20%, rgba(255,255,255,.25), transparent 55%),
+                 linear-gradient(135deg, rgba(124,92,255,.95), rgba(35,213,171,.85));
+      color:#fff;
+      padding:10px 14px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      box-shadow:0 18px 40px rgba(0,0,0,.55);
+      cursor:pointer;
+      font-size:13px;
+    }
+    .aurora-chat-toggle span.bubble{
+      width:22px;height:22px;
+      border-radius:999px;
+      background:rgba(7,10,20,.85);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:13px;
+    }
+    .aurora-chat-panel{
+      position:fixed;
+      right:18px;
+      bottom:72px;
+      width:min(360px,100% - 32px);
+      max-height:460px;
+      z-index:120;
+      border-radius:18px;
+      border:1px solid rgba(255,255,255,.18);
+      background:rgba(7,10,20,.94);
+      box-shadow:0 26px 70px rgba(0,0,0,.7);
+      display:none;
+      flex-direction:column;
+      overflow:hidden;
+    }
+    .aurora-chat-panel.open{ display:flex; }
+    .aurora-chat-header{
+      padding:10px 12px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      border-bottom:1px solid rgba(255,255,255,.12);
+      background:linear-gradient(135deg, rgba(124,92,255,.4), rgba(35,213,171,.2));
+      font-size:13px;
+    }
+    .aurora-chat-header small{
+      color:rgba(234,240,255,.78);
+      font-size:11px;
+    }
+    .aurora-chat-close{
+      border:none;
+      background:rgba(7,10,20,.75);
+      color:#fff;
+      border-radius:999px;
+      width:24px;height:24px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      font-size:14px;
+    }
+    .aurora-chat-messages{
+      padding:10px 10px 4px;
+      flex:1;
+      overflow:auto;
+      font-size:13px;
+    }
+    .aurora-chat-msg{
+      margin:6px 0;
+      display:flex;
+    }
+    .aurora-chat-msg.user{ justify-content:flex-end; }
+    .aurora-chat-bubble{
+      max-width:82%;
+      padding:7px 9px;
+      border-radius:14px;
+      background:rgba(255,255,255,.06);
+      color:#fff;
+      white-space:pre-wrap;
+    }
+    .aurora-chat-msg.user .aurora-chat-bubble{
+      background:rgba(124,92,255,.3);
+    }
+    .aurora-chat-msg.assistant .aurora-chat-bubble{
+      background:rgba(255,255,255,.1);
+    }
+    .aurora-chat-input-row{
+      border-top:1px solid rgba(255,255,255,.12);
+      display:flex;
+      gap:6px;
+      padding:8px 9px 9px;
+      background:rgba(7,10,20,.96);
+    }
+    .aurora-chat-input-row input{
+      flex:1;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.18);
+      padding:7px 10px;
+      background:rgba(7,10,20,.9);
+      color:#fff;
+      font-size:13px;
+    }
+    .aurora-chat-input-row button{
+      border-radius:999px;
+      border:1px solid rgba(124,92,255,.7);
+      padding:7px 11px;
+      background:linear-gradient(135deg, rgba(124,92,255,.9), rgba(35,213,171,.85));
+      color:#fff;
+      font-size:13px;
+      cursor:pointer;
+    }
+    .aurora-chat-input-row button:disabled{
+      opacity:.6;
+      cursor:not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Avataro kūrimo procesas</h1>
+          <p>Trumpas vizualus aprašymas + Aurora chat</p>
+        </div>
+      </div>
+      <a href="/chat" style="color:var(--muted); font-size:13px; text-decoration:none;">Pilnas chat puslapis →</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section class="card">
+        <h2 class="headline">Kaip iš AI avataro sukurti aktyvų video.</h2>
+        <p class="sub">
+          Čia trumpai ir aiškiai matosi visas procesas:
+          <br />1) sugeneruoji avataro paveikslėlį,
+          <br />2) įrašai arba sugeneruoji balsą,
+          <br />3) iš paveikslėlio ir garso gauni judantį avataro video.
+          Kairėje – žingsnių santrauka, dešinėje – tavo realūs failai.
+        </p>
+        <ul class="steps">
+          <li class="step">
+            <strong>1. Tikslas ir nuorodos</strong>
+            <span>Trumpai apsibrėži, kam reikalingas avataras (pvz. video pristatymui, žaidimui) ir susirenki kelias įkvėpimo nuotraukas.</span>
+          </li>
+          <li class="step">
+            <strong>2. Bazinis modelis</strong>
+            <span>Sukuri pagrindinę galvos / kūno formą, kad siluetas ir proporcijos atitiktų tavo idėją.</span>
+          </li>
+          <li class="step">
+            <strong>3. Detalės ir topologija</strong>
+            <span>Pridedi veido ir drabužių detales, sutvarkai geometriją taip, kad avatarą būtų patogu animuoti.</span>
+          </li>
+          <li class="step">
+            <strong>4. Tekstūros ir medžiagos</strong>
+            <span>Parenki spalvas (oda, plaukai, rūbai), uždedi tekstūras ir patikrini, kaip avataras atrodo skirtingame apšvietime.</span>
+          </li>
+          <li class="step">
+            <strong>5. Rig'as ir animacija</strong>
+            <span>Priskiri kaulus (rig), kad avataras galėtų judėti ir kalbėti, ir perbandai paprastas animacijas.</span>
+          </li>
+          <li class="step">
+            <strong>6. Eksportas ir integracija</strong>
+            <span>Išsaugai avatarą tinkamu formatu ir įsikeli į pasirinktą platformą (pvz. video generavimo įrankį ar žaidimų variklį).</span>
+          </li>
+        </ul>
+      </section>
+
+      <aside class="card">
+        <div class="avatar-preview">
+          <div class="avatar-circle">
+            <img src="/avatar-image" alt="Avataro nuotrauka" />
+          </div>
+
+          <div style="width:100%; margin-top:18px;">
+            <p style="margin:0 0 6px; font-size:13px; color:var(--muted);"><b>2 žingsnis.</b> Avataro garso įrašas (ElevenLabs):</p>
+            <audio controls style="width:100%;">
+              <source src="/public/ElevenLabs įrašas.mp3" type="audio/mpeg" />
+              Tavo naršyklė nepalaiko audio elemento.
+            </audio>
+          </div>
+
+          <div style="width:100%; margin-top:14px;">
+            <p style="margin:0 0 6px; font-size:13px; color:var(--muted);"><b>3 žingsnis.</b> Aktyvus avataro vaizdo įrašas (paveikslėlis + garsas):</p>
+            <video controls style="width:100%; border-radius:12px; border:1px solid rgba(255,255,255,.16); box-shadow:0 10px 30px rgba(0,0,0,.5);">
+              <source src="/public/Avataras su įrašu.mp4" type="video/mp4" />
+              Tavo naršyklė nepalaiko video elemento.
+            </video>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Aurora Chat widget -->
+  <button class="aurora-chat-toggle" id="auroraChatToggle" type="button">
+    <span class="bubble">💬</span>
+    <span>Aurora chat</span>
+  </button>
+
+  <div class="aurora-chat-panel" id="auroraChatPanel" aria-label="Aurora pokalbių langas">
+    <div class="aurora-chat-header">
+      <div>
+        <div>Aurora asistentas</div>
+        <small>Užduok klausimą apie procesą</small>
+      </div>
+      <button class="aurora-chat-close" id="auroraChatClose" type="button" title="Uždaryti pokalbį">×</button>
+    </div>
+    <div class="aurora-chat-messages" id="auroraChatMessages"></div>
+    <div class="aurora-chat-input-row">
+      <input id="auroraChatInput" placeholder="Parašyk žinutę..." />
+      <button id="auroraChatSend" type="button">Siųsti</button>
+    </div>
+  </div>
+
+  <script>
+    (function initAuroraChatWidget(){
+      const toggle = document.getElementById("auroraChatToggle");
+      const panel = document.getElementById("auroraChatPanel");
+      const closeBtn = document.getElementById("auroraChatClose");
+      const msgBox = document.getElementById("auroraChatMessages");
+      const input = document.getElementById("auroraChatInput");
+      const sendBtn = document.getElementById("auroraChatSend");
+
+      if(!toggle || !panel || !msgBox || !input || !sendBtn) return;
+
+      const chatMessages = [];
+
+      function addChatBubble(role, text){
+        const row = document.createElement("div");
+        row.className = "aurora-chat-msg " + role;
+        const bubble = document.createElement("div");
+        bubble.className = "aurora-chat-bubble";
+        bubble.textContent = text;
+        row.appendChild(bubble);
+        msgBox.appendChild(row);
+        msgBox.scrollTop = msgBox.scrollHeight;
+        return bubble;
+      }
+
+      addChatBubble("assistant", "Labas! Papasakok, kuriame žingsnyje dabar esi arba kokį klausimą turi apie avatarą.");
+
+      // Atidarome chat langą iškart atidarius puslapį
+      panel.classList.add("open");
+      input.focus({ preventScroll:true });
+
+      function setSending(on){
+        sendBtn.disabled = on;
+        input.disabled = on;
+      }
+
+      async function sendChat(){
+        const text = input.value.trim();
+        if(!text) return;
+
+        input.value = "";
+        addChatBubble("user", text);
+        chatMessages.push({ role: "user", content: text });
+
+        const assistantBubble = addChatBubble("assistant", "");
+        let current = "";
+        setSending(true);
+
+        try{
+          const res = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ messages: chatMessages })
+          });
+
+          if(!res.ok){
+            assistantBubble.textContent = "Klaida: serveris neatsakė (patikrink terminalą).";
+            return;
+          }
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+
+          while(true){
+            const { value, done } = await reader.read();
+            if(done) break;
+
+            const chunk = decoder.decode(value);
+            const lines = chunk.split("\n");
+
+            for(const line of lines){
+              if(!line.startsWith("data: ")) continue;
+              const data = line.slice(6);
+
+              if(data === "[DONE]"){
+                if(current){
+                  chatMessages.push({ role: "assistant", content: current });
+                }
+                return;
+              }
+
+              try{
+                const obj = JSON.parse(data);
+                if(obj.content){
+                  current += obj.content;
+                  assistantBubble.textContent = current;
+                  msgBox.scrollTop = msgBox.scrollHeight;
+                }
+                if(obj.error){
+                  assistantBubble.textContent = "Klaida: " + obj.error;
+                  return;
+                }
+              }catch(e){
+                // ignoruojam blogas eilutes
+              }
+            }
+          }
+        }catch(err){
+          assistantBubble.textContent = "Klaida: " + (err.message || "nepavyko prisijungti prie serverio.");
+        }finally{
+          setSending(false);
+        }
+      }
+
+      toggle.addEventListener("click", ()=>{
+        const open = panel.classList.toggle("open");
+        if(open){
+          input.focus({ preventScroll:true });
+        }
+      });
+
+      closeBtn.addEventListener("click", ()=>{
+        panel.classList.remove("open");
+      });
+
+      sendBtn.addEventListener("click", sendChat);
+      input.addEventListener("keydown", (e)=>{
+        if(e.key === "Enter") sendChat();
+      });
+    })();
+  </script>
+</body>
+</html>
+
